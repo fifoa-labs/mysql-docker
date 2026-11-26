@@ -4,6 +4,9 @@ FROM ${BASE_IMAGE}
 USER root
 RUN microdnf install -y python3 && microdnf clean all
 RUN mkdir -p /backups
+ARG REVISION=development
+ARG MYSQL_PATCH
+LABEL org.opencontainers.image.revision="$REVISION" org.opencontainers.image.version="$MYSQL_PATCH"
 LABEL org.opencontainers.image.source="https://github.com/fifoa-labs/mysql-docker"
 COPY mysql/insights/ /usr/local/share/insights/
 COPY mysql/maintenance/ /usr/local/bin/maintenance/

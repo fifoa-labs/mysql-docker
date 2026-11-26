@@ -55,13 +55,15 @@ def main() -> None:
         run(["make", "check"])
     for major in majors:
         item = SETTINGS["versions"][major]
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        labels = ["--build-arg", f"REVISION={revision}", "--build-arg", f"MYSQL_PATCH={item['version']}"]
         if args.action == "scan":
             run(["trivy", "image", "--image-src", "docker", "--severity", "HIGH,CRITICAL", tag(major)])
         elif args.action == "build":
             run([
                 "docker", "buildx", "build", "--pull", "--load",
                 "--platform", args.platform, "--build-arg", f"BASE_IMAGE={item['base_image']}",
-                "-f", item["dockerfile"], "-t", tag(major), ".",
+                *labels, "-f", item["dockerfile"], "-t", tag(major), ".",
             ])
         else:
             tags = [f"{OUTPUT}:{item['version']}", f"{OUTPUT}:{item['version'].rsplit('.', 1)[0]}", f"{OUTPUT}:{major}"]
@@ -71,7 +73,7 @@ def main() -> None:
                 "docker", "buildx", "build", "--pull", "--push",
                 "--platform", ",".join(SETTINGS["platforms"]),
                 "--build-arg", f"BASE_IMAGE={item['base_image']}",
-                "-f", item["dockerfile"],
+                *labels, "-f", item["dockerfile"],
             ]
             for t in tags:
                 command.extend(["-t", t])

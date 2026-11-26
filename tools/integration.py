@@ -71,6 +71,8 @@ def main() -> None:
         actual = run(base + ["-N", "-e", "SELECT VERSION()"], capture=True)
         if actual.split("-")[0] != cfg["versions"][args.major]["version"]:
             raise RuntimeError(f"Unexpected MySQL version: {actual}")
+        empty = run(["docker", "exec", container, "backup"], capture=True)
+        run(["docker", "exec", container, "restore", empty, "--yes", "--confirm-db", database])
         run(base + [database, "-e", sql])
         run(base + [database, "-e", "CREATE VIEW smoke_view AS SELECT COUNT(*) AS total FROM smoke_products"])
         run(base + [database, "-e", "CREATE PROCEDURE smoke_total() SELECT COUNT(*) FROM smoke_products"])
@@ -93,6 +95,13 @@ def main() -> None:
                 f"SELECT COUNT(*) FROM information_schema.{table} WHERE {field}='{database}'"], capture=True)
             if not result.isdecimal() or int(result) < 1:
                 raise RuntimeError(f"Dump/restore lost a {kind}: {result!r}")
+        counted = run(base + [database, "-N", "-e", "SELECT total FROM smoke_view; CALL smoke_total()"], capture=True)
+        if counted.splitlines() != ["3", "3"]:
+            raise RuntimeError("Restored view or routine produced incorrect results")
+        run(base + [database, "-e", "INSERT INTO smoke_products VALUES (4,'mixed')"])
+        if run(base + [database, "-N", "-e", "SELECT name FROM smoke_products WHERE id=4"], capture=True) != "MIXED":
+            raise RuntimeError("Restored trigger failed")
+        run(base + [database, "-e", "DELETE FROM smoke_products WHERE id=4"])
         # Safety: corrupt archive must be rejected without dropping the existing data.
         run(["docker", "exec", container, "python3", "-c",
              "from pathlib import Path; import sys; p=Path('/backups')/sys.argv[1]; p.write_bytes(b'broken')",
