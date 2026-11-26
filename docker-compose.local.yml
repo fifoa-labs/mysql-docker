@@ -1,0 +1,10 @@
+services:
+  database:
+    image: ghcr.io/fifoa-labs/mysql:${MYSQL_IMAGE_TAG:-9.7.4-dev}
+    env_file: "${DB_ENV_FILE:-.env}"
+    volumes:
+      - data:/var/lib/mysql
+      - backups:/backups
+volumes:
+  data: {}
+  backups: {}
