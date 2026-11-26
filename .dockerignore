@@ -1,0 +1,9 @@
+**
+!mysql/
+!mysql/Dockerfile
+!mysql/maintenance/
+!mysql/maintenance/**
+!mysql/insights/
+!mysql/insights/*.sql
+**/__pycache__
+**/*.pyc
